@@ -1,0 +1,35 @@
+{
+  "name": "@viveky/xterm-addon-playwright-mirror",
+  "version": "0.1.0",
+  "description": "An xterm.js addon that mirrors the terminal buffer into a hidden DOM tree so Playwright can locate terminal content with selectors.",
+  "main": "lib/PlaywrightMirrorAddon.js",
+  "module": "lib/PlaywrightMirrorAddon.js",
+  "types": "lib/PlaywrightMirrorAddon.d.ts",
+  "type": "module",
+  "files": [
+    "lib",
+    "src",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "prepack": "npm run build"
+  },
+  "keywords": [
+    "xterm",
+    "xterm.js",
+    "playwright",
+    "testing",
+    "terminal",
+    "mirror",
+    "selectors"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "@xterm/xterm": ">=5.0.0"
+  },
+  "devDependencies": {
+    "@xterm/xterm": "^5.5.0",
+    "typescript": "^5.4.0"
+  }
+}

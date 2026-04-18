@@ -1,0 +1,9 @@
+node_modules/
+lib/
+example/public/app.js
+example/public/app.js.map
+example/public/xterm.css
+test-results/
+playwright-report/
+.DS_Store
+*.tsbuildinfo
