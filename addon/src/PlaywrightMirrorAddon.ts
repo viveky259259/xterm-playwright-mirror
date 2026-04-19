@@ -30,6 +30,14 @@ export interface IPlaywrightMirrorOptions {
   scrollback?: boolean;
 
   /**
+   * Cap on the number of rows mirrored. The most recent rows are kept and
+   * older rows are dropped from the DOM. `0` (default) means unlimited.
+   * Useful for long-running terminals where unbounded scrollback would grow
+   * the DOM indefinitely.
+   */
+  maxRows?: number;
+
+  /**
    * Debounce window (in milliseconds) for buffer→DOM updates. `0` (default)
    * flushes synchronously on the next microtask after a write.
    */
@@ -44,6 +52,7 @@ const DEFAULTS: Required<IPlaywrightMirrorOptions> = {
   containerTestId: 'terminal',
   rowTestId: 'terminal-row',
   scrollback: true,
+  maxRows: 0,
   debounceMs: 0
 };
 
@@ -69,12 +78,27 @@ export class PlaywrightMirrorAddon implements ITerminalAddon {
   }
 
   public activate(terminal: Terminal): void {
-    if (!terminal.element) {
-      throw new Error('PlaywrightMirrorAddon: terminal.open(...) must be called before activating');
+    if (this._terminal) {
+      return;
     }
-
     this._terminal = terminal;
-    const doc = terminal.element.ownerDocument;
+
+    this._disposables.push(terminal.onWriteParsed(() => this._schedule()));
+    this._disposables.push(terminal.onResize(() => this._schedule()));
+    this._disposables.push(terminal.onScroll(() => this._schedule()));
+
+    this._render();
+  }
+
+  private _ensureRoot(): HTMLElement | undefined {
+    if (this._root) {
+      return this._root;
+    }
+    const host = this._terminal?.element;
+    if (!host) {
+      return undefined;
+    }
+    const doc = host.ownerDocument;
     const root = doc.createElement('div');
     root.classList.add(CONTAINER_CLASS);
     root.setAttribute(this._options.testIdAttribute, this._options.containerTestId);
@@ -89,16 +113,9 @@ export class PlaywrightMirrorAddon implements ITerminalAddon {
       whiteSpace: 'pre',
       pointerEvents: 'none'
     } satisfies Partial<CSSStyleDeclaration>);
-
-    terminal.element.appendChild(root);
+    host.appendChild(root);
     this._root = root;
-
-    this._disposables.push(terminal.onWriteParsed(() => this._schedule()));
-    this._disposables.push(terminal.onResize(() => this._schedule()));
-    this._disposables.push(terminal.onScroll(() => this._schedule()));
-    this._disposables.push(terminal.onCursorMove(() => this._schedule()));
-
-    this._render();
+    return root;
   }
 
   public refresh(): void {
@@ -143,16 +160,22 @@ export class PlaywrightMirrorAddon implements ITerminalAddon {
 
   private _render(): void {
     const terminal = this._terminal;
-    const root = this._root;
-    if (!terminal || !root) {
+    if (!terminal) {
+      return;
+    }
+    const root = this._ensureRoot();
+    if (!root) {
       return;
     }
 
     const buffer = terminal.buffer.active;
     const totalLines = buffer.length;
     const viewportRows = terminal.rows;
-    const startLine = this._options.scrollback ? 0 : Math.max(0, buffer.viewportY);
+    let startLine = this._options.scrollback ? 0 : Math.max(0, buffer.viewportY);
     const endLine = this._options.scrollback ? totalLines : Math.min(totalLines, startLine + viewportRows);
+    if (this._options.maxRows > 0 && endLine - startLine > this._options.maxRows) {
+      startLine = endLine - this._options.maxRows;
+    }
     const rowCount = Math.max(0, endLine - startLine);
 
     while (root.children.length > rowCount) {
