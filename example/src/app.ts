@@ -13,8 +13,8 @@ const term = new Terminal({
 const mirror = new PlaywrightMirrorAddon();
 
 const container = document.getElementById('terminal-container')!;
-term.open(container);
 term.loadAddon(mirror);
+term.open(container);
 
 term.writeln('Welcome to FakeREPL.');
 term.writeln('Type a command and press Enter. Try `echo hi` or `help`.');

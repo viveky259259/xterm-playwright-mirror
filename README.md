@@ -69,6 +69,9 @@ new PlaywrightMirrorAddon({
   containerTestId: 'terminal',     // default
   rowTestId:       'terminal-row', // default
   scrollback:      true,           // mirror full scrollback (false = viewport only)
+  maxRows:         0,              // 0 = unlimited; cap to bound DOM growth on long-running terminals.
+                                   // When this cap kicks in, `data-row-index` is 0-based within the
+                                   // mirrored window and no longer corresponds to absolute buffer lines.
   debounceMs:      0               // 0 = next-microtask; >0 = setTimeout debounce
 });
 ```

@@ -2,9 +2,7 @@ import { test, expect, Page } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
-  // Wait for the addon to mount its mirror container.
   await page.getByTestId('terminal').waitFor({ state: 'attached' });
-  await flush(page);
 });
 
 test('welcome banner is queryable via getByText through the mirror', async ({ page }) => {
@@ -22,7 +20,6 @@ test('initial prompt sits on a known row index', async ({ page }) => {
 test('typing `echo hello world` produces visible output', async ({ page }) => {
   await type(page, 'echo hello world');
   await press(page, 'Enter');
-  await flush(page);
 
   const mirror = page.getByTestId('terminal');
   // Exact match: just the output row, not the row showing "$ echo hello world".
@@ -32,7 +29,6 @@ test('typing `echo hello world` produces visible output', async ({ page }) => {
 test('unknown command shows an error line', async ({ page }) => {
   await type(page, 'frobnicate');
   await press(page, 'Enter');
-  await flush(page);
 
   await expect(
     page.getByTestId('terminal').getByText('fakerepl: command not found: frobnicate')
@@ -93,9 +89,4 @@ async function press(page: Page, key: 'Enter'): Promise<void> {
 async function runLine(page: Page, line: string): Promise<void> {
   await type(page, line);
   await press(page, 'Enter');
-  await flush(page);
-}
-
-async function flush(page: Page): Promise<void> {
-  await page.evaluate(() => (window as any).mirror.refresh());
 }
